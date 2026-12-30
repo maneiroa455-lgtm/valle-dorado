@@ -1,0 +1,31 @@
+{
+  "meta": { "title": "Valle Dorado", "subtitle": "Granja épica en 3D", "version": "1.0.0" },
+  "config": {
+    "startCoins": 120,
+    "startDiamonds": 0,
+    "daySeconds": 300,
+    "startTime": 0.34,
+    "waterBoost": 1.6,
+    "goldenChance": 0.06,
+    "autoSaveSeconds": 6,
+    "penLimit": 12,
+    "offlineCapSeconds": 14400
+  },
+  "levels": { "xpBase": 60, "xpStep": 45, "diamondPerLevel": 1, "coinsPerLevel": 25 },
+  "crops": [
+    { "id": "trigo", "name": "Trigo", "buy": 8, "sell": 22, "grow": 26, "yield": 2, "xp": 3, "color": "#e7c76a", "leaf": "#93bb5c" },
+    { "id": "maiz", "name": "Maíz", "buy": 14, "sell": 34, "grow": 36, "yield": 2, "xp": 5, "color": "#f2d15c", "leaf": "#5fa64e" },
+    { "id": "tomate", "name": "Tomate", "buy": 20, "sell": 48, "grow": 44, "yield": 2, "xp": 6, "color": "#e0533b", "leaf": "#4f8f4a" },
+    { "id": "calabaza", "name": "Calabaza", "buy": 30, "sell": 110, "grow": 58, "yield": 1, "xp": 10, "color": "#e88a2e", "leaf": "#3f7c45" }
+  ],
+  "trees": [
+    { "id": "manzano", "name": "Manzano", "buy": 60, "sell": 20, "grow": 60, "regrow": 40, "yield": 3, "xp": 8, "color": "#d9483b", "leaf": "#5c9b4f" },
+    { "id": "cerezo", "name": "Cerezo", "buy": 75, "sell": 24, "grow": 70, "regrow": 45, "yield": 3, "xp": 10, "color": "#c2185b", "leaf": "#f4a6c0" }
+  ],
+  "animals": [
+    { "id": "gallina", "name": "Gallina", "buy": 90, "product": "huevo", "productName": "Huevo", "sell": 16, "every": 22, "xp": 2 },
+    { "id": "cabra", "name": "Cabra", "buy": 150, "product": "queso", "productName": "Queso de cabra", "sell": 32, "every": 34, "xp": 4 },
+    { "id": "oveja", "name": "Oveja", "buy": 220, "product": "lana", "productName": "Lana", "sell": 46, "every": 48, "xp": 6 },
+    { "id": "vaca", "name": "Vaca", "buy": 320, "product": "leche", "productName": "Leche", "sell": 60, "every": 58, "xp": 8 }
+  ]
+}

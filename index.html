@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1018">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Valle Dorado · Granja épica en 3D</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%23f2b441%22/%3E%3Cpath d=%22M9 20h14M16 8v10%22 stroke=%22%231c1405%22 stroke-width=%223%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="scene" aria-label="Mundo 3D de la granja"></canvas>
+
+  <!-- ===================== HUD ===================== -->
+  <div id="hud" class="hidden">
+    <div class="hud-left">
+      <div class="stat" title="Monedas"><span class="coin-dot" aria-hidden="true"></span><span id="coins">0</span></div>
+      <div class="stat" title="Diamantes"><span class="gem" aria-hidden="true"></span><span id="diamonds">0</span></div>
+      <div class="stat stat-level" title="Experiencia">
+        <span class="lvl">Nivel <b id="level">1</b></span>
+        <span class="xpbar"><i id="xpfill"></i></span>
+      </div>
+      <div id="fps" class="fps" title="Fotogramas por segundo">-- FPS</div>
+    </div>
+
+    <div class="hud-right">
+      <div class="clock" title="Hora en el valle">
+        <span id="clock-day">Día 1</span>
+        <span class="clock-sep">·</span>
+        <span id="clock-time">08:10</span>
+      </div>
+      <button id="btn-chat" class="icon-btn wide" aria-label="Abrir el chat">Chat</button>
+      <button id="btn-voice" class="icon-btn wide" aria-label="Activar el chat de voz" aria-pressed="false">Voz</button>
+      <button id="btn-players" class="icon-btn wide" aria-label="Jugadores en línea"><span class="lbl-long">Jugadores</span><span class="lbl-short">Jug.</span></button>
+      <button id="btn-sound" class="icon-btn" aria-label="Activar o silenciar el sonido" aria-pressed="false">♪</button>
+      <button id="btn-menu" class="icon-btn" aria-label="Abrir menú y ayuda">≡</button>
+    </div>
+
+    <div id="net-pill" class="net-pill"><span class="net-dot"></span><span id="net-text">Conectando…</span></div>
+
+    <div id="toasts" role="status" aria-live="polite"></div>
+    <div id="banner" class="hidden" aria-live="polite"></div>
+
+    <div id="prompt" class="hidden">
+      <kbd id="prompt-key">E</kbd>
+      <span id="prompt-text"></span>
+    </div>
+
+    <!-- chat -->
+    <div id="chat">
+      <div id="chat-log" aria-live="polite"></div>
+      <form id="chat-form" class="hidden" autocomplete="off">
+        <input id="chat-input" maxlength="200" placeholder="Escribe un mensaje y pulsa Enter…" aria-label="Mensaje del chat">
+        <button type="submit" class="chat-send">Enviar</button>
+      </form>
+    </div>
+
+    <div id="hotbar-wrap">
+      <div id="hotbar" role="toolbar" aria-label="Semillas y esquejes"></div>
+      <p id="hotbar-hint">WASD para moverte · <kbd>E</kbd> plantar, regar y cosechar · 1–6 elige semilla · <kbd>Enter</kbd> chat · <kbd>V</kbd> hablar</p>
+    </div>
+
+    <div id="touch-ui" class="hidden">
+      <div id="joy" aria-hidden="true"><div id="joy-knob"></div></div>
+      <div class="touch-buttons">
+        <button id="btn-talk" class="round-btn hidden">Hablar</button>
+        <button id="btn-jump" class="round-btn">Saltar</button>
+        <button id="btn-use" class="round-btn primary-round">Usar</button>
+      </div>
+    </div>
+
+    <div id="net-state" class="hidden">Sin conexión con el servidor · jugando en local</div>
+  </div>
+
+  <!-- ===================== JUGADORES ===================== -->
+  <aside id="players-panel" class="float-panel hidden" aria-label="Jugadores en línea">
+    <header>
+      <span class="fp-tag">En línea</span>
+      <h3>Jugadores</h3>
+      <button class="close" id="btn-players-close" aria-label="Cerrar la lista de jugadores">✕</button>
+    </header>
+    <div class="fp-body" id="players-body"></div>
+  </aside>
+
+  <div id="report-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="report-title">
+    <div class="panel report-panel">
+      <header class="panel-head">
+        <div>
+          <p class="kicker">Moderación</p>
+          <h2 id="report-title">Reportar jugador</h2>
+        </div>
+        <button class="close" id="report-close" aria-label="Cerrar el reporte">✕</button>
+      </header>
+      <p class="lede" id="report-name"></p>
+      <div id="report-reasons" class="report-reasons"></div>
+    </div>
+  </div>
+
+  <!-- ===================== PANELES FLOTANTES ===================== -->
+  <div id="panel-dock" class="hidden">
+    <button id="btn-panel" class="ghost dock-btn">Panel</button>
+  </div>
+
+  <aside id="creator-panel" class="float-panel hidden" aria-label="Panel de creador">
+    <header>
+      <span class="fp-tag">Creador</span>
+      <h3>Panel del Creador</h3>
+      <button class="close" data-panel-close="creator" aria-label="Cerrar el panel de creador">✕</button>
+    </header>
+    <div class="fp-body" id="creator-body"></div>
+  </aside>
+
+  <aside id="admin-panel" class="float-panel hidden" aria-label="Panel de administración">
+    <header>
+      <span class="fp-tag admin">Admin</span>
+      <h3>Panel de Administración</h3>
+      <button class="close" data-panel-close="admin" aria-label="Cerrar el panel de administración">✕</button>
+    </header>
+    <div class="fp-body" id="admin-body"></div>
+  </aside>
+
+  <!-- ===================== CARGA ===================== -->
+  <div id="loading" class="overlay">
+    <div class="loading-inner">
+      <p class="kicker">Granja épica en 3D · multijugador</p>
+      <h1>Valle Dorado</h1>
+      <p id="loading-text">Cosechando el valle…</p>
+      <div class="bar"><i id="loading-bar"></i></div>
+    </div>
+  </div>
+
+  <!-- ===================== BIENVENIDA ===================== -->
+  <div id="welcome" class="overlay hidden">
+    <form id="welcome-form" class="panel welcome-panel" autocomplete="off">
+      <p class="kicker">Antes de empezar</p>
+      <h2 id="welcome-title">¿Cómo te llamas, granjero?</h2>
+      <p class="lede" id="welcome-lede">Tu cuenta se guarda en el servidor del valle: una cuenta por jugador (nombre y contraseña).</p>
+      <label id="label-name"><span class="lbl">Nombre</span>
+        <input id="w-name" name="name" maxlength="20" minlength="2" required placeholder="Lucía" autocomplete="off">
+      </label>
+      <label id="label-mail"><span class="lbl">Gmail <span class="opt">opcional</span></span>
+        <input id="w-mail" name="mail" type="email" placeholder="tucorreo@gmail.com" autocomplete="off">
+      </label>
+      <label id="label-pass"><span class="lbl">Contraseña <span class="opt">opcional</span></span>
+        <input id="w-pass" name="pass" type="password" placeholder="Solo si quieres protegerla" autocomplete="new-password">
+      </label>
+      <p id="w-error" class="error hidden" role="alert"></p>
+      <button type="submit" class="primary" id="w-submit">Entrar al valle</button>
+      <p class="tiny welcome-switch"><button type="button" class="link-btn" id="w-switch">¿Ya tienes cuenta? Inicia sesión</button></p>
+    </form>
+  </div>
+
+  <!-- ===================== MERCADO ===================== -->
+  <div id="shop" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+    <div class="panel shop-panel">
+      <header class="panel-head">
+        <div>
+          <p class="kicker">Puesto del valle</p>
+          <h2 id="shop-title">Mercado</h2>
+        </div>
+        <button class="close" data-close="shop" aria-label="Cerrar el mercado">✕</button>
+      </header>
+      <nav id="shop-tabs" aria-label="Secciones del mercado"></nav>
+      <div id="shop-body"></div>
+      <footer id="shop-foot"></footer>
+    </div>
+  </div>
+
+  <!-- ===================== MENÚ ===================== -->
+  <div id="menu" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <div class="panel menu-panel">
+      <header class="panel-head">
+        <div>
+          <p class="kicker">Pausa</p>
+          <h2 id="menu-title">Tu granja</h2>
+        </div>
+        <button class="close" data-close="menu" aria-label="Cerrar el menú">✕</button>
+      </header>
+      <div class="menu-grid">
+        <section>
+          <h3>Controles</h3>
+          <ul class="keys">
+            <li><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> Moverse</li>
+            <li><span><kbd>Mayús</kbd></span> Correr</li>
+            <li><span><kbd>Espacio</kbd></span> Saltar</li>
+            <li><span><kbd>E</kbd></span> Plantar, regar, cosechar, abrir el mercado</li>
+            <li><span><kbd>1</kbd>–<kbd>6</kbd></span> Elegir semilla o esqueje</li>
+            <li><span><kbd>Enter</kbd></span> Abrir el chat</li>
+            <li><span><kbd>V</kbd></span> Hablar (mantén pulsado, con la voz activada)</li>
+            <li><span>Ratón</span> Arrastra para girar la cámara, rueda para acercar</li>
+            <li><span><kbd>M</kbd></span> Silenciar</li>
+            <li><span><kbd>Esc</kbd></span> Este menú</li>
+          </ul>
+        </section>
+        <section>
+          <h3>Sonido</h3>
+          <p class="tiny">Música y efectos se generan en directo con WebAudio: aquí no hay ningún mp3.</p>
+          <label class="range">Música <input type="range" id="vol-music" min="0" max="100" value="55"></label>
+          <label class="range">Efectos <input type="range" id="vol-sfx" min="0" max="100" value="80"></label>
+          <label class="check"><input type="checkbox" id="chk-mute"> Silenciar todo</label>
+        </section>
+        <section>
+          <h3>Códigos y premios</h3>
+          <label class="field">Canjear código de premio
+            <span class="inline"><input id="redeem-code" placeholder="Escribe tu código" maxlength="24" autocomplete="off"><button type="button" id="btn-redeem" class="ghost">Canjear código</button></span>
+          </label>
+          <p class="tiny" id="redeem-note">El servidor valida el premio, el vencimiento, el máximo de usos, 1 canje por cuenta y los intentos.</p>
+          <button type="button" id="btn-view-codes" class="primary wide-btn">Ver códigos</button>
+        </section>
+        <section>
+          <h3>Calidad gráfica</h3>
+          <div id="quality-picker" class="quality-picker" role="group" aria-label="Calidad gráfica">
+            <button type="button" class="q-opt" data-quality="baja">Baja</button>
+            <button type="button" class="q-opt" data-quality="media">Media</button>
+            <button type="button" class="q-opt" data-quality="alta">Alta</button>
+          </div>
+          <p class="tiny" id="quality-note">Baja: sin sombras, menos detalle y 30 FPS. Al cambiarla se recarga la página.</p>
+        </section>
+        <section>
+          <h3>Verificación y servidor</h3>
+          <label class="field">Código de creador o admin
+            <span class="inline"><input id="verify-code" placeholder="Código de creador/admin"><button type="button" id="btn-verify" class="ghost">Canjear</button></span>
+          </label>
+          <label class="field">Servidor en línea (URL)
+            <span class="inline"><input id="server-url" placeholder="https://mi-dominio.ngrok-free.dev"><button type="button" id="btn-server" class="ghost">Guardar</button></span>
+          </label>
+          <p class="tiny" id="verify-note">El servidor responde en la dirección de <code>js/config.js</code> (o la que pongas aquí).</p>
+        </section>
+        <section class="account">
+          <h3>Cuenta de invitado</h3>
+          <dl id="profile-list"></dl>
+        </section>
+      </div>
+      <footer class="panel-foot menu-actions">
+        <span id="save-note">Se guarda solo cada pocos segundos.</span>
+        <button id="btn-reset" class="ghost">Reiniciar granja</button>
+      </footer>
+    </div>
+  </div>
+
+  <div id="banned" class="overlay hidden">
+    <div class="panel welcome-panel">
+      <p class="kicker">Cuenta bloqueada</p>
+      <h2>Esta cuenta está bloqueada</h2>
+      <p class="lede" id="banned-text">Esta cuenta está bloqueada temporalmente. Vuelve a intentarlo cuando termine el baneo.</p>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./js/game.js"></script>
+</body>
+</html>
